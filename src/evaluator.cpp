@@ -1,0 +1,96 @@
+#include "evaluator.h"
+#include <cmath>
+#include <sstream>
+#include <stdexcept>
+
+namespace {
+
+std::runtime_error error(const Token& at, const std::string& message) {
+    return std::runtime_error("[line " + std::to_string(at.line) + "] Error: " + message);
+}
+
+double number(const Value& v, const Token& op) {
+    if (auto n = std::get_if<double>(&v)) return *n;
+    throw error(op, "'" + op.text + "' needs numbers");
+}
+
+bool boolean(const Value& v, const Token& op) {
+    if (auto b = std::get_if<bool>(&v)) return *b;
+    throw error(op, "'" + op.text + "' needs sahi or galat");
+}
+
+Value literal(const Token& t) {
+    switch (t.type) {
+        case TokenType::Number: return std::stod(t.text);
+        case TokenType::String: return t.text;
+        case TokenType::True:   return true;
+        case TokenType::False:  return false;
+        default:                return std::monostate{};
+    }
+}
+
+Value binary(const Binary* b) {
+    const Token& op = b->op;
+    Value left = evaluate(b->left.get());
+
+    // aur / ya skip the right side if the answer is already known
+    if (op.type == TokenType::And)
+        return boolean(left, op) && boolean(evaluate(b->right.get()), op);
+    if (op.type == TokenType::Or)
+        return boolean(left, op) || boolean(evaluate(b->right.get()), op);
+
+    Value right = evaluate(b->right.get());
+
+    if (op.type == TokenType::EqualEqual) return left == right;
+    if (op.type == TokenType::BangEqual) return left != right;
+
+    if (op.type == TokenType::Plus) {
+        auto a = std::get_if<std::string>(&left);
+        auto c = std::get_if<std::string>(&right);
+        if (a && c) return *a + *c;
+        if (a || c) throw error(op, "cannot add text and a non-text value");
+    }
+
+    double x = number(left, op);
+    double y = number(right, op);
+    if ((op.type == TokenType::Slash || op.type == TokenType::Percent) && y == 0)
+        throw error(op, "cannot divide by zero");
+
+    switch (op.type) {
+        case TokenType::Plus:         return x + y;
+        case TokenType::Minus:        return x - y;
+        case TokenType::Star:         return x * y;
+        case TokenType::Slash:        return x / y;
+        case TokenType::Percent:      return std::fmod(x, y);
+        case TokenType::Less:         return x < y;
+        case TokenType::LessEqual:    return x <= y;
+        case TokenType::Greater:      return x > y;
+        case TokenType::GreaterEqual: return x >= y;
+        default: throw error(op, "unknown operator");
+    }
+}
+
+}  // namespace
+
+Value evaluate(const Expr* e) {
+    if (auto l = dynamic_cast<const Literal*>(e)) return literal(l->value);
+    if (auto g = dynamic_cast<const Grouping*>(e)) return evaluate(g->inner.get());
+    if (auto u = dynamic_cast<const Unary*>(e)) {
+        Value right = evaluate(u->right.get());
+        if (u->op.type == TokenType::Bang) return !boolean(right, u->op);
+        return -number(right, u->op);
+    }
+    return binary(static_cast<const Binary*>(e));
+}
+
+std::string toText(const Value& v) {
+    if (auto b = std::get_if<bool>(&v)) return *b ? "sahi" : "galat";
+    if (auto s = std::get_if<std::string>(&v)) return *s;
+    if (auto n = std::get_if<double>(&v)) {
+        std::ostringstream out;
+        out.precision(15);
+        out << *n;
+        return out.str();
+    }
+    return "khali";
+}
