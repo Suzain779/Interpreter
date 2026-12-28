@@ -89,7 +89,7 @@ Value evaluate(const Expr* e, Environment& env) {
     return binary(static_cast<const Binary*>(e), env);
 }
 
-void execute(const Stmt* s, Environment& env) {
+Signal execute(const Stmt* s, Environment& env) {
     if (auto p = dynamic_cast<const PrintStmt*>(s)) {
         std::cout << toText(evaluate(p->value.get(), env)) << "\n";
     } else if (auto d = dynamic_cast<const VarStmt*>(s)) {
@@ -100,16 +100,32 @@ void execute(const Stmt* s, Environment& env) {
         env.assign(a->name, evaluate(a->value.get(), env));
     } else if (auto block = dynamic_cast<const BlockStmt*>(s)) {
         Environment inner(&env);  // new scope, gone after the block
-        for (const auto& child : block->body) execute(child.get(), inner);
+        for (const auto& child : block->body) {
+            Signal signal = execute(child.get(), inner);
+            if (signal != Signal::Normal) return signal;  // skip the rest
+        }
     } else if (auto i = dynamic_cast<const IfStmt*>(s)) {
         if (isTrue(i->condition.get(), i->keyword, env))
-            execute(i->thenBranch.get(), env);
-        else if (i->elseBranch)
-            execute(i->elseBranch.get(), env);
+            return execute(i->thenBranch.get(), env);
+        if (i->elseBranch)
+            return execute(i->elseBranch.get(), env);
     } else if (auto w = dynamic_cast<const WhileStmt*>(s)) {
         while (isTrue(w->condition.get(), w->keyword, env))
-            execute(w->body.get(), env);
+            if (execute(w->body.get(), env) == Signal::Break) break;
+    } else if (auto f = dynamic_cast<const ForStmt*>(s)) {
+        Environment loop(&env);  // holds the loop variable
+        if (f->init) execute(f->init.get(), loop);
+        while (!f->condition || isTrue(f->condition.get(), f->keyword, loop)) {
+            if (execute(f->body.get(), loop) == Signal::Break) break;
+            // runs after agla too
+            if (f->increment) execute(f->increment.get(), loop);
+        }
+    } else if (dynamic_cast<const BreakStmt*>(s)) {
+        return Signal::Break;
+    } else if (dynamic_cast<const ContinueStmt*>(s)) {
+        return Signal::Continue;
     }
+    return Signal::Normal;
 }
 
 std::string toText(const Value& v) {

@@ -1,0 +1,5 @@
+har (rakho i = 1; i <= 10; i = i + 1) {
+    agar (i == 3) { agla; }
+    agar (i == 6) { bas; }
+    likho i;
+}

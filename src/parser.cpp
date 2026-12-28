@@ -10,6 +10,7 @@ using T = TokenType;
 class Parser {
     const std::vector<Token>& tokens;
     size_t pos = 0;
+    int loopDepth = 0;  // how many loops we are inside
 
     bool match(std::initializer_list<T> types) {
         for (T t : types) {
@@ -91,7 +92,57 @@ public:
         return statement();
     }
 
+    StmtPtr loopBody() {
+        loopDepth++;
+        StmtPtr body = block();
+        loopDepth--;
+        return body;
+    }
+
+    // name = value   (without the ';')
+    StmtPtr assignment() {
+        auto s = std::make_unique<AssignStmt>();
+        expect(T::Identifier, "a variable name");
+        s->name = previous();
+        expect(T::Equal, "'='");
+        s->value = orExpr();
+        return s;
+    }
+
+    StmtPtr forStatement() {
+        auto s = std::make_unique<ForStmt>();
+        s->keyword = previous();
+        expect(T::LeftParen, "'('");
+
+        if (!match({T::Semicolon})) {
+            if (tokens[pos].type == T::Let) {
+                s->init = statement();  // rakho reads its own ';'
+            } else {
+                s->init = assignment();
+                expect(T::Semicolon, "';'");
+            }
+        }
+        if (tokens[pos].type != T::Semicolon) s->condition = orExpr();
+        expect(T::Semicolon, "';'");
+        if (tokens[pos].type != T::RightParen) s->increment = assignment();
+        expect(T::RightParen, "')'");
+
+        s->body = loopBody();
+        return s;
+    }
+
     StmtPtr statement() {
+        if (match({T::For})) return forStatement();
+        if (match({T::Break, T::Continue})) {
+            Token word = previous();
+            if (loopDepth == 0) {
+                pos--;  // so the error shows the right line
+                throw error("'" + word.text + "' can only be used inside a loop");
+            }
+            expect(T::Semicolon, "';'");
+            if (word.type == T::Break) return std::make_unique<BreakStmt>();
+            return std::make_unique<ContinueStmt>();
+        }
         if (match({T::If})) {
             auto s = std::make_unique<IfStmt>();
             s->keyword = previous();
@@ -105,7 +156,7 @@ public:
             auto s = std::make_unique<WhileStmt>();
             s->keyword = previous();
             s->condition = condition();
-            s->body = block();
+            s->body = loopBody();
             return s;
         }
         if (match({T::Print})) {

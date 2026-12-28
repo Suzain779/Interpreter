@@ -75,3 +75,13 @@ struct WhileStmt : Stmt {      // jabtak (...) ...
     ExprPtr condition;
     StmtPtr body;
 };
+
+struct ForStmt : Stmt {        // har (init; condition; increment) { ... }
+    Token keyword;
+    StmtPtr init;              // any of these three may be empty
+    ExprPtr condition;
+    StmtPtr increment;
+    StmtPtr body;
+};
+struct BreakStmt : Stmt {};    // bas;
+struct ContinueStmt : Stmt {}; // agla;

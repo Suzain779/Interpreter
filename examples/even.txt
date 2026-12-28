@@ -1,0 +1,5 @@
+rakho i = 10;
+jabtak (i <= 20) {
+    likho i;
+    i = i + 2;
+}
