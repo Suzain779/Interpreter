@@ -1,7 +1,7 @@
 // demo program
-let i = 1;
-while (i <= 5) {
-    if (i % 2 == 0) { print "even"; }
-    else { print i; }
+rakho i = 1;
+jabtak (i <= 5) {
+    agar (i % 2 == 0) { likho "even"; }
+    nahito { likho i; }
     i = i + 1;
 }

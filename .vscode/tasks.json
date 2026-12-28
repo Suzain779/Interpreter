@@ -3,7 +3,7 @@
   "tasks": [{
     "label": "build",
     "type": "shell",
-    "command": "g++ -std=c++17 -Wall -Wextra src/main.cpp src/lexer.cpp -o interpreter",
+    "command": "g++ -std=c++17 -Wall -Wextra src/main.cpp src/lexer.cpp src/parser.cpp -o interpreter",
     "group": { "kind": "build", "isDefault": true },
     "problemMatcher": ["$gcc"]
   }]

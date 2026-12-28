@@ -8,6 +8,7 @@ enum class TokenType {
     Less, LessEqual, Greater, GreaterEqual,
     Identifier, Number, String,
     Let, Print, If, Else, While, True, False, And, Or,
+    Null, For, Break, Continue,
     Error, End
 };
 

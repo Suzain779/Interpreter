@@ -4,11 +4,13 @@
 
 std::vector<Token> tokenize(const std::string& s) {
     static const std::unordered_map<std::string, TokenType> keywords = {
-        {"let", TokenType::Let}, {"print", TokenType::Print},
-        {"if", TokenType::If}, {"else", TokenType::Else},
-        {"while", TokenType::While}, {"true", TokenType::True},
-        {"false", TokenType::False}, {"and", TokenType::And},
-        {"or", TokenType::Or}};
+        {"rakho", TokenType::Let}, {"likho", TokenType::Print},
+        {"agar", TokenType::If}, {"nahito", TokenType::Else},
+        {"jabtak", TokenType::While}, {"har", TokenType::For},
+        {"bas", TokenType::Break}, {"agla", TokenType::Continue},
+        {"sahi", TokenType::True}, {"galat", TokenType::False},
+        {"khali", TokenType::Null}, {"aur", TokenType::And},
+        {"ya", TokenType::Or}};
     static const std::string singles = "(){};+-*/%";
     static const TokenType singleTypes[] = {
         TokenType::LeftParen, TokenType::RightParen, TokenType::LeftBrace,
