@@ -77,7 +77,37 @@ public:
         if (!match({type})) throw error("expected " + what);
     }
 
+    // The ( ... ) after agar and jabtak
+    ExprPtr condition() {
+        expect(T::LeftParen, "'('");
+        ExprPtr c = orExpr();
+        expect(T::RightParen, "')'");
+        return c;
+    }
+
+    // agar, nahito and jabtak must be followed by { } or another such statement
+    StmtPtr block() {
+        if (tokens[pos].type != T::LeftBrace) throw error("expected '{'");
+        return statement();
+    }
+
     StmtPtr statement() {
+        if (match({T::If})) {
+            auto s = std::make_unique<IfStmt>();
+            s->keyword = previous();
+            s->condition = condition();
+            s->thenBranch = block();
+            if (match({T::Else}))  // "nahito agar" makes a chain
+                s->elseBranch = tokens[pos].type == T::If ? statement() : block();
+            return s;
+        }
+        if (match({T::While})) {
+            auto s = std::make_unique<WhileStmt>();
+            s->keyword = previous();
+            s->condition = condition();
+            s->body = block();
+            return s;
+        }
         if (match({T::Print})) {
             auto s = std::make_unique<PrintStmt>();
             s->value = orExpr();

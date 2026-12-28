@@ -1,0 +1,10 @@
+rakho a = 0;
+rakho b = 1;
+rakho i = 0;
+jabtak (i < 10) {
+    likho a;
+    rakho temp = a + b;
+    a = b;
+    b = temp;
+    i = i + 1;
+}

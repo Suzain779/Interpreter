@@ -63,3 +63,15 @@ struct AssignStmt : Stmt {     // name = value;
 struct BlockStmt : Stmt {      // { ... }
     std::vector<StmtPtr> body;
 };
+
+struct IfStmt : Stmt {         // agar (...) ... nahito ...
+    Token keyword;
+    ExprPtr condition;
+    StmtPtr thenBranch;
+    StmtPtr elseBranch;        // empty if there is no nahito
+};
+struct WhileStmt : Stmt {      // jabtak (...) ...
+    Token keyword;
+    ExprPtr condition;
+    StmtPtr body;
+};

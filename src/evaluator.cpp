@@ -71,6 +71,10 @@ Value binary(const Binary* b, Environment& env) {
     }
 }
 
+bool isTrue(const Expr* e, const Token& keyword, Environment& env) {
+    return boolean(evaluate(e, env), keyword);
+}
+
 }  // namespace
 
 Value evaluate(const Expr* e, Environment& env) {
@@ -97,6 +101,14 @@ void execute(const Stmt* s, Environment& env) {
     } else if (auto block = dynamic_cast<const BlockStmt*>(s)) {
         Environment inner(&env);  // new scope, gone after the block
         for (const auto& child : block->body) execute(child.get(), inner);
+    } else if (auto i = dynamic_cast<const IfStmt*>(s)) {
+        if (isTrue(i->condition.get(), i->keyword, env))
+            execute(i->thenBranch.get(), env);
+        else if (i->elseBranch)
+            execute(i->elseBranch.get(), env);
+    } else if (auto w = dynamic_cast<const WhileStmt*>(s)) {
+        while (isTrue(w->condition.get(), w->keyword, env))
+            execute(w->body.get(), env);
     }
 }
 
