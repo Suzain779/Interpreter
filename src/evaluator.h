@@ -2,10 +2,9 @@
 #include <string>
 #include <variant>
 #include "ast.h"
-
-// khali, number, string, sahi/galat
-using Value = std::variant<std::monostate, double, std::string, bool>;
+#include "environment.h"
 
 // Throws std::runtime_error if something is wrong
-Value evaluate(const Expr* e);
+Value evaluate(const Expr* e, Environment& env);
+void execute(const Stmt* s, Environment& env);
 std::string toText(const Value& v);

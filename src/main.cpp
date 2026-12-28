@@ -20,8 +20,9 @@ int main(int argc, char** argv) {
     buffer << file.rdbuf();
 
     try {
-        ExprPtr tree = parse(tokenize(buffer.str()));
-        std::cout << toText(evaluate(tree.get())) << "\n";
+        Environment globals;
+        for (const auto& statement : parse(tokenize(buffer.str())))
+            execute(statement.get(), globals);
     } catch (const std::runtime_error& e) {
         std::cerr << e.what() << "\n";
         return 1;

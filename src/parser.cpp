@@ -60,6 +60,8 @@ class Parser {
     ExprPtr primary() {
         if (match({T::Number, T::String, T::True, T::False, T::Null}))
             return std::make_unique<Literal>(previous());
+        if (match({T::Identifier}))
+            return std::make_unique<Variable>(previous());
         if (match({T::LeftParen})) {
             ExprPtr inner = orExpr();
             if (!match({T::RightParen})) throw error("expected ')'");
@@ -71,15 +73,56 @@ class Parser {
 public:
     explicit Parser(const std::vector<Token>& t) : tokens(t) {}
 
-    ExprPtr run() {
-        ExprPtr result = orExpr();
-        if (tokens[pos].type != T::End) throw error("unexpected '" + tokens[pos].text + "'");
-        return result;
+    void expect(T type, const std::string& what) {
+        if (!match({type})) throw error("expected " + what);
+    }
+
+    StmtPtr statement() {
+        if (match({T::Print})) {
+            auto s = std::make_unique<PrintStmt>();
+            s->value = orExpr();
+            expect(T::Semicolon, "';'");
+            return s;
+        }
+        if (match({T::Let})) {
+            auto s = std::make_unique<VarStmt>();
+            expect(T::Identifier, "a variable name");
+            s->name = previous();
+            if (match({T::Equal})) s->value = orExpr();
+            expect(T::Semicolon, "';'");
+            return s;
+        }
+        if (match({T::LeftBrace})) {
+            auto s = std::make_unique<BlockStmt>();
+            while (tokens[pos].type != T::RightBrace && tokens[pos].type != T::End)
+                s->body.push_back(statement());
+            expect(T::RightBrace, "'}'");
+            return s;
+        }
+        if (match({T::Identifier})) {
+            auto s = std::make_unique<AssignStmt>();
+            s->name = previous();
+            expect(T::Equal, "'='");
+            s->value = orExpr();
+            expect(T::Semicolon, "';'");
+            return s;
+        }
+        throw error("expected a statement");
+    }
+
+    std::vector<StmtPtr> run() {
+        std::vector<StmtPtr> program;
+        while (tokens[pos].type != T::End) program.push_back(statement());
+        return program;
     }
 };
 
 }  // namespace
 
-ExprPtr parse(const std::vector<Token>& tokens) {
+std::vector<StmtPtr> parse(const std::vector<Token>& tokens) {
+    for (const Token& t : tokens) {
+        if (t.type == TokenType::Error)
+            throw std::runtime_error("[line " + std::to_string(t.line) + "] Error: " + t.text);
+    }
     return Parser(tokens).run();
 }

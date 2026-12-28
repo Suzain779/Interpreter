@@ -1,0 +1,9 @@
+rakho a = 5;
+{
+    rakho b = a + 2;
+    likho b;
+}
+a = 10;
+likho a;
+rakho x;
+likho x;

@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <vector>
 #include "token.h"
 
 // Every expression in the tree is an Expr
@@ -34,4 +35,31 @@ struct Binary : Expr {
 struct Grouping : Expr {
     ExprPtr inner;
     explicit Grouping(ExprPtr e) : inner(std::move(e)) {}
+};
+
+// A variable's name used inside an expression
+struct Variable : Expr {
+    Token name;
+    explicit Variable(Token n) : name(n) {}
+};
+
+// Statements: each one is an instruction
+struct Stmt {
+    virtual ~Stmt() = default;
+};
+using StmtPtr = std::unique_ptr<Stmt>;
+
+struct PrintStmt : Stmt {      // likho value;
+    ExprPtr value;
+};
+struct VarStmt : Stmt {        // rakho name = value;
+    Token name;
+    ExprPtr value;             // empty means khali
+};
+struct AssignStmt : Stmt {     // name = value;
+    Token name;
+    ExprPtr value;
+};
+struct BlockStmt : Stmt {      // { ... }
+    std::vector<StmtPtr> body;
 };

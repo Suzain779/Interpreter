@@ -1,5 +1,6 @@
 #include "evaluator.h"
 #include <cmath>
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
 
@@ -29,17 +30,17 @@ Value literal(const Token& t) {
     }
 }
 
-Value binary(const Binary* b) {
+Value binary(const Binary* b, Environment& env) {
     const Token& op = b->op;
-    Value left = evaluate(b->left.get());
+    Value left = evaluate(b->left.get(), env);
 
     // aur / ya skip the right side if the answer is already known
     if (op.type == TokenType::And)
-        return boolean(left, op) && boolean(evaluate(b->right.get()), op);
+        return boolean(left, op) && boolean(evaluate(b->right.get(), env), op);
     if (op.type == TokenType::Or)
-        return boolean(left, op) || boolean(evaluate(b->right.get()), op);
+        return boolean(left, op) || boolean(evaluate(b->right.get(), env), op);
 
-    Value right = evaluate(b->right.get());
+    Value right = evaluate(b->right.get(), env);
 
     if (op.type == TokenType::EqualEqual) return left == right;
     if (op.type == TokenType::BangEqual) return left != right;
@@ -72,15 +73,31 @@ Value binary(const Binary* b) {
 
 }  // namespace
 
-Value evaluate(const Expr* e) {
+Value evaluate(const Expr* e, Environment& env) {
+    if (auto v = dynamic_cast<const Variable*>(e)) return env.get(v->name);
     if (auto l = dynamic_cast<const Literal*>(e)) return literal(l->value);
-    if (auto g = dynamic_cast<const Grouping*>(e)) return evaluate(g->inner.get());
+    if (auto g = dynamic_cast<const Grouping*>(e)) return evaluate(g->inner.get(), env);
     if (auto u = dynamic_cast<const Unary*>(e)) {
-        Value right = evaluate(u->right.get());
+        Value right = evaluate(u->right.get(), env);
         if (u->op.type == TokenType::Bang) return !boolean(right, u->op);
         return -number(right, u->op);
     }
-    return binary(static_cast<const Binary*>(e));
+    return binary(static_cast<const Binary*>(e), env);
+}
+
+void execute(const Stmt* s, Environment& env) {
+    if (auto p = dynamic_cast<const PrintStmt*>(s)) {
+        std::cout << toText(evaluate(p->value.get(), env)) << "\n";
+    } else if (auto d = dynamic_cast<const VarStmt*>(s)) {
+        Value value;  // starts as khali
+        if (d->value) value = evaluate(d->value.get(), env);
+        env.define(d->name, value);
+    } else if (auto a = dynamic_cast<const AssignStmt*>(s)) {
+        env.assign(a->name, evaluate(a->value.get(), env));
+    } else if (auto block = dynamic_cast<const BlockStmt*>(s)) {
+        Environment inner(&env);  // new scope, gone after the block
+        for (const auto& child : block->body) execute(child.get(), inner);
+    }
 }
 
 std::string toText(const Value& v) {
