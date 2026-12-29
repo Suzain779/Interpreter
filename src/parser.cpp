@@ -29,6 +29,10 @@ class Parser {
                                   "] Error: " + message);
     }
 
+    void expect(T type, const std::string& what) {
+        if (!match({type})) throw error("expected " + what);
+    }
+
     // One level of left-to-right operators, such as + and -
     ExprPtr binary(ExprPtr (Parser::*next)(), std::initializer_list<T> ops) {
         ExprPtr left = (this->*next)();
@@ -61,8 +65,18 @@ class Parser {
     ExprPtr primary() {
         if (match({T::Number, T::String, T::True, T::False, T::Null}))
             return std::make_unique<Literal>(previous());
-        if (match({T::Identifier}))
-            return std::make_unique<Variable>(previous());
+        if (match({T::Identifier})) {
+            Token name = previous();
+            bool builtin = name.text == "lo" || name.text == "sankhya";
+            if (builtin && match({T::LeftParen})) {
+                auto call = std::make_unique<Call>();
+                call->name = name;
+                if (name.text == "sankhya") call->argument = orExpr();
+                expect(T::RightParen, "')'");
+                return call;
+            }
+            return std::make_unique<Variable>(name);
+        }
         if (match({T::LeftParen})) {
             ExprPtr inner = orExpr();
             if (!match({T::RightParen})) throw error("expected ')'");
@@ -73,10 +87,6 @@ class Parser {
 
 public:
     explicit Parser(const std::vector<Token>& t) : tokens(t) {}
-
-    void expect(T type, const std::string& what) {
-        if (!match({type})) throw error("expected " + what);
-    }
 
     // The ( ... ) after agar and jabtak
     ExprPtr condition() {

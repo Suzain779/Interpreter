@@ -85,3 +85,9 @@ struct ForStmt : Stmt {        // har (init; condition; increment) { ... }
 };
 struct BreakStmt : Stmt {};    // bas;
 struct ContinueStmt : Stmt {}; // agla;
+
+// Built-in functions: lo() and sankhya(x)
+struct Call : Expr {
+    Token name;
+    ExprPtr argument;          // empty for lo()
+};

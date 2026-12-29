@@ -1,0 +1,5 @@
+likho "Pehla number:";
+rakho a = sankhya(lo());
+likho "Doosra number:";
+rakho b = sankhya(lo());
+likho a + b;

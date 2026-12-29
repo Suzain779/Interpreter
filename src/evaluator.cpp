@@ -30,6 +30,30 @@ Value literal(const Token& t) {
     }
 }
 
+// lo() reads a line, sankhya(x) turns text into a number
+Value call(const Call* c, Environment& env) {
+    if (c->name.text == "lo") {
+        std::string line;
+        if (!std::getline(std::cin, line)) throw error(c->name, "no input to read");
+        if (!line.empty() && line.back() == '\r') line.pop_back();  // Windows
+        return line;
+    }
+
+    Value v = evaluate(c->argument.get(), env);
+    if (std::holds_alternative<double>(v)) return v;
+    if (auto text = std::get_if<std::string>(&v)) {
+        try {
+            size_t used = 0;
+            double n = std::stod(*text, &used);
+            if (used == text->size()) return n;
+        } catch (const std::logic_error&) {
+            // not a number: report it below
+        }
+        throw error(c->name, "'" + *text + "' is not a number");
+    }
+    throw error(c->name, "sankhya needs text or a number");
+}
+
 Value binary(const Binary* b, Environment& env) {
     const Token& op = b->op;
     Value left = evaluate(b->left.get(), env);
@@ -79,6 +103,7 @@ bool isTrue(const Expr* e, const Token& keyword, Environment& env) {
 
 Value evaluate(const Expr* e, Environment& env) {
     if (auto v = dynamic_cast<const Variable*>(e)) return env.get(v->name);
+    if (auto c = dynamic_cast<const Call*>(e)) return call(c, env);
     if (auto l = dynamic_cast<const Literal*>(e)) return literal(l->value);
     if (auto g = dynamic_cast<const Grouping*>(e)) return evaluate(g->inner.get(), env);
     if (auto u = dynamic_cast<const Unary*>(e)) {
@@ -91,7 +116,7 @@ Value evaluate(const Expr* e, Environment& env) {
 
 Signal execute(const Stmt* s, Environment& env) {
     if (auto p = dynamic_cast<const PrintStmt*>(s)) {
-        std::cout << toText(evaluate(p->value.get(), env)) << "\n";
+        std::cout << toText(evaluate(p->value.get(), env)) << std::endl;
     } else if (auto d = dynamic_cast<const VarStmt*>(s)) {
         Value value;  // starts as khali
         if (d->value) value = evaluate(d->value.get(), env);
