@@ -1,0 +1,1 @@
+likho 1 + 2 * 3; likho (1 + 2) * 3; likho "ram" + "esh"; likho 5 > 2 aur !galat;

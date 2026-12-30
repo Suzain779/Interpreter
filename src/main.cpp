@@ -12,7 +12,7 @@ bool run(const std::string& code, Environment& env) {
         for (const auto& statement : parse(tokenize(code)))
             execute(statement.get(), env);
         return true;
-    } catch (const std::runtime_error& e) {
+    } catch (const std::exception& e) {
         std::cerr << e.what() << std::endl;
         return false;
     }
